@@ -71,7 +71,8 @@
   },
   "dependencies": {
     "@ipikuka/handlers": "^1.0.2",
-    "@ipikuka/plugins": "^2.0.3"
+    "@ipikuka/plugins": "^2.0.3",
+    "next-mdx-remote-client": "^3.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -85,7 +86,6 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.1",
-    "next-mdx-remote-client": "^3.0.0",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -97,12 +97,11 @@
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "next-mdx-remote-client": "^3.0.0",
-    "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
+    "react": "^18.3.0 || ^19.0.0",
+    "react-dom": "^18.3.0 || ^19.0.0"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": "^22.18.0 || >=24.11.0"
   },
   "typeCoverage": {
     "atLeast": 100,

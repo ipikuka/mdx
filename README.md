@@ -15,7 +15,7 @@ A warm thanks 🙌 to [@ErfanEbrahimnia](https://github.com/ErfanEbrahimnia), [@
 [![typescript][badge-typescript]][url-typescript]
 [![license][badge-license]][url-license]
 
-This package is **an opinionated wrapper** of **[next-mdx-remote-client][next-mdx-remote-client]**. Since it is peer dependent to `next-mdx-remote-client` you need to install `next-mdx-remote-client` as well.
+This package is **an opinionated wrapper** of **[next-mdx-remote-client][next-mdx-remote-client]**. It ships `next-mdx-remote-client` as a dependency, so you don't need to install it separately.
 
 ## When should I use this?
 
@@ -44,33 +44,21 @@ Thanks to **`@ipikuka/plugins`** and **`@ipikuka/handlers`**, markdown/MDX conte
 
 ## Installation
 
-This package is suitable for ESM module only. In Node.js (16.0+), install with npm:
+This package is suitable for ESM module only. In Node.js (^22.18.0 || >=24.11.0), install with npm:
 
 ```bash
-npm install @ipikuka/mdx next-mdx-remote-client
-
-# if you are using react@19 specifically
-npm install @ipikuka/mdx next-mdx-remote-client@2
-
-# if you are using react@18 specifically
-npm install @ipikuka/mdx next-mdx-remote-client@1
+npm install @ipikuka/mdx
 ```
 
 or
 
 ```bash
-yarn add @ipikuka/mdx next-mdx-remote-client
-
-# if you are using react@19 specifically
-yarn add @ipikuka/mdx next-mdx-remote-client@2
-
-# if you are using react@18 specifically
-yarn add @ipikuka/mdx next-mdx-remote-client@1
+yarn add @ipikuka/mdx
 ```
 
 ## Usage
 
-This package is peer dependant with `react`, `react-dom` and `next-mdx-remote-client` so it is assumed that you have already installed them.
+This package is peer dependent on `react` and `react-dom`, so it is assumed that you have already installed them. The `next-mdx-remote-client` comes with `@ipikuka/mdx` as a dependency.
 
 ### Example with `Next.js` pages router
 
