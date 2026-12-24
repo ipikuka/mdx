@@ -255,3 +255,164 @@ describe.each(Object.keys(routers))("composition in the %s router", (router) => 
     expect(html).toContain("<b>bold</b>"); // the handler of the user
   });
 });
+
+/**
+ * the IDs on the page, and the links that are not the links of rehype-autolink-headings
+ */
+const allIds = (html: string) => [...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
+const links = (html: string) => [...html.matchAll(/<a href="([^"]*)">/g)].map((m) => m[1]);
+
+/**
+ * no duplicate ID, and every link of the page and of the toc has a target
+ */
+function expectSeparated(html: string, items: TocItem[] | undefined) {
+  const pageIds = allIds(html);
+  expect(pageIds).toEqual([...new Set(pageIds)]);
+
+  const hrefs = [...html.matchAll(/href="#([^"]*)"/g)].map((m) => m[1]);
+  for (const href of [...hrefs, ...(items ?? []).map((item) => item.href.slice(1))]) {
+    expect(pageIds).toContain(href);
+  }
+}
+
+const articleWithEnd = dedent`
+  import Note from "./note.mdx";
+
+  # My article
+
+  <Note />
+
+  <Note />
+
+  ## The end
+`;
+
+const noteWithLinks = dedent`
+  ## Usage
+
+  ## Other {#custom}
+
+  [to usage](#usage) [to custom](#custom) [to the end](#the-end)
+`;
+
+describe.each(Object.keys(routers))("separated IDs and links in the %s router", (router) => {
+  const run = routers[router];
+
+  // ******************************************
+  test("each use has its own heading IDs, also the IDs written in it", async () => {
+    const {
+      html,
+      toc: items,
+      error,
+    } = await run(articleWithEnd, {
+      sources: { "https://example.com/note.mdx": noteWithLinks },
+      mdxOptions: { baseUrl },
+    });
+
+    expect(error).toBeUndefined();
+    expect(ids(html)).toEqual([
+      "my-article",
+      "note-usage",
+      "note-custom",
+      "note-1-usage",
+      "note-1-custom",
+      "the-end",
+    ]);
+    expect(html).not.toContain("note-note-");
+    expect(toc(items)).toEqual([
+      "Usage #note-usage",
+      "Other #note-custom",
+      "Usage #note-1-usage",
+      "Other #note-1-custom",
+      "The end #the-end",
+    ]);
+    expectSeparated(html, items);
+  });
+
+  // ******************************************
+  test("the links reach the headings of the same use, a link to the article doesn't change", async () => {
+    const { html, error } = await run(articleWithEnd, {
+      sources: { "https://example.com/note.mdx": noteWithLinks },
+      mdxOptions: { baseUrl },
+    });
+
+    expect(error).toBeUndefined();
+    expect(links(html)).toEqual([
+      "#note-usage",
+      "#note-custom",
+      "#the-end",
+      "#note-1-usage",
+      "#note-1-custom",
+      "#the-end",
+    ]);
+  });
+
+  // ******************************************
+  test("a link inside JSX", async () => {
+    const note = "## Usage\n\n<div>\n\n[to usage](#usage)\n\n</div>";
+
+    const { html, error } = await run(article, {
+      sources: { "https://example.com/note.mdx": note },
+      mdxOptions: { baseUrl },
+    });
+
+    expect(error).toBeUndefined();
+    expect(links(html)).toEqual(["#note-usage", "#note-1-usage"]);
+  });
+
+  // ******************************************
+  test("the footnotes don't change", async () => {
+    const note = "Text.[^1]\n\n[^1]: Footnote.";
+
+    const { html, error } = await run(article, {
+      sources: { "https://example.com/note.mdx": note },
+      mdxOptions: { baseUrl },
+    });
+
+    expect(error).toBeUndefined();
+    expect(html.match(/ id="user-content-fn-1"/g)).toHaveLength(2);
+    expect(html.match(/ id="user-content-fnref-1"/g)).toHaveLength(2);
+    expect(html.match(/ id="footnote-label"/g)).toHaveLength(2);
+    expect(html.match(/href="#user-content-fn-1"/g)).toHaveLength(2);
+    expect(html.match(/href="#user-content-fnref-1"/g)).toHaveLength(2);
+    expect(html).not.toContain("note-user-content");
+    expect(html).not.toContain("note-footnote-label");
+  });
+
+  // ******************************************
+  test("compile-once: the IDs and the links don't change", async () => {
+    const { html, error } = await run(articleWithEnd, {
+      sources: { "https://example.com/note.mdx": noteWithLinks },
+      sourcesCompilation: "compile-once",
+      mdxOptions: { baseUrl },
+    });
+
+    expect(error).toBeUndefined();
+    expect(ids(html)).toEqual(["my-article", "usage", "custom", "usage", "custom", "the-end"]);
+    expect(links(html)).toEqual([
+      "#usage",
+      "#custom",
+      "#the-end",
+      "#usage",
+      "#custom",
+      "#the-end",
+    ]);
+  });
+
+  // ******************************************
+  test("without sources: the IDs and the links don't change", async () => {
+    const source = "## Usage\n\n## Other {#custom}\n\n[to usage](#usage) [to custom](#custom)";
+
+    const { html, toc: items, error } = await run(source, {});
+
+    expect(error).toBeUndefined();
+    expect(ids(html)).toEqual(["usage", "custom"]);
+    expect(links(html)).toEqual(["#usage", "#custom"]);
+    expect(toc(items)).toEqual(["Usage #usage", "Other #custom"]);
+    expect(items?.map((item) => item.content)).toEqual([
+      [{ type: "text", value: "Usage" }],
+      [{ type: "text", value: "Other" }],
+    ]); // no icon of the heading link
+    expectSeparated(html, items);
+  });
+});

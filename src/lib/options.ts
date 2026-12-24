@@ -8,6 +8,8 @@ import {
 } from "@ipikuka/plugins";
 import { withExpressionValues, type GetContext } from "unified-mdx-expression-values";
 
+import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
+
 type MdxOptions =
   NonNullable<SerializeOptions["mdxOptions"]> | NonNullable<EvaluateOptions["mdxOptions"]>;
 type PluggableList = NonNullable<MdxOptions["rehypePlugins"]>;
@@ -57,8 +59,9 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
 /**
  * The opinionated rehype plugins, with the slug and the toc entries adjusted:
  * - in MDX, the slug and the toc get the values of the expressions in the headings,
- * - with "sources", the toc is built from the composed tree, so it has the headings of the imported documents too,
- * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs.
+ * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
+ * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
+ *   and the links in it to these IDs reach the headings of the same use.
  */
 function adjustRehypePlugins(
   rehypePlugins: PluggableList,
@@ -66,15 +69,15 @@ function adjustRehypePlugins(
   { sources, sourcesCompilation }: Composition,
   helpers: Helpers,
 ): PluggableList {
-  const composition = sources !== undefined;
-  const perOccurrence = composition && sourcesCompilation === "compile-per-occurrence";
+  const perOccurrence =
+    sources !== undefined && sourcesCompilation === "compile-per-occurrence";
 
   const withValues = (plugin: Attacher): Attacher =>
     format === "mdx"
       ? (withExpressionValues(plugin, helpers.getSourceContext) as Attacher)
       : plugin;
 
-  return rehypePlugins.map((entry): Pluggable => {
+  return rehypePlugins.flatMap((entry): Pluggable[] => {
     const { plugin, settings } = split(entry);
 
     if (plugin === rehypeFlexibleSlug) {
@@ -87,23 +90,25 @@ function adjustRehypePlugins(
               const instanceId = helpers.getSourceInstanceId(node);
               return instanceId ? `${instanceId}-` : ""; // no prefix for the article itself
             },
+            prefixExistingIds: true, // such as {#custom}, except in the footnotes
           }
         : options;
 
-      return [withValues(rehypeFlexibleSlug as Attacher), slugOptions];
+      return [
+        [withValues(rehypeFlexibleSlug as Attacher), slugOptions],
+        // after the IDs are final, before the links of rehype-autolink-headings; does nothing without a name
+        createRehypeSeparateLinks(helpers.getSourceInstanceId),
+      ];
     }
 
     if (plugin === rehypeFlexibleToc) {
       const toc = withValues(rehypeFlexibleToc as Attacher);
 
-      // "operateOnlyInComposedAst" throws without "sources", so it is used only with "sources"
-      return [
-        composition ? helpers.operateOnlyInComposedAst(toc) : toc,
-        ...settings,
-      ] as Pluggable;
+      // runs after all the other plugins; without "sources", on the document itself
+      return [[helpers.operateOnlyInComposedAst(toc), ...settings] as Pluggable];
     }
 
-    return entry;
+    return [entry];
   });
 }
 

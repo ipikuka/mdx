@@ -182,7 +182,7 @@ Beside the plugins, **`serialize`** and **`evaluate`** of **`@ipikuka/mdx`** do 
 **`@ipikuka/mdx`** prepares the plugins for it, you don't need to wrap any plugin:
 
 - With **`sources`**, the table of contents has the headings of the imported documents too.
-- With **`sources`**, the default of **`sourcesCompilation`** is **`"compile-per-occurrence"`** in `@ipikuka/mdx` (in `next-mdx-remote-client`, it is `"compile-once"`). Each use of an imported document is compiled on its own and gets its own heading IDs. If an article uses `<Note />` twice, the heading `## Usage` of `note.mdx` gets the IDs `note-usage` and `note-1-usage`, and the table of contents links to both. See the [source instance composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-instance-composition.md).
+- With **`sources`**, the default of **`sourcesCompilation`** is **`"compile-per-occurrence"`** in `@ipikuka/mdx` (in `next-mdx-remote-client`, it is `"compile-once"`). Each use of an imported document is compiled on its own and gets its own heading IDs. If an article uses `<Note />` twice, the heading `## Usage` of `note.mdx` gets the IDs `note-usage` and `note-1-usage`, and the table of contents links to both. See [IDs and links in an imported document](#ids-and-links-in-an-imported-document). See the [source instance composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-instance-composition.md).
 - If you give **`sourcesCompilation: "compile-once"`**, each imported document is compiled once and all its uses are the same, also their heading IDs. It is faster, and the page of the `pages` router is smaller.
 
 ```js
@@ -211,10 +211,40 @@ export default async function Page() {
 ```
 
 > [!WARNING]
-> **The heading IDs of an imported document can change when you edit the article.** The names of the uses are given in order: `note`, `note-1`, `note-2`. If you add a `<Note />` at the top, it becomes `note`, and the old `note` becomes `note-1`. The table of contents stays correct, but a link that someone saved may now go to another heading. If links from outside must keep working, write the IDs yourself, or use `sourcesCompilation: "compile-once"`.
+> **The heading IDs of an imported document can change when you edit the article.** The names of the uses are given in order: `note`, `note-1`, `note-2`. If you add a `<Note />` at the top, it becomes `note`, and the old `note` becomes `note-1`. The table of contents stays correct, but a link that someone saved may now go to another heading. The IDs that you write in an imported document, such as `{#custom}`, get the name too, so they change the same way. If links from outside must keep working, use `sourcesCompilation: "compile-once"`.
 
 > [!NOTE]
-> **Only a simple tag on its own line is a use with its own IDs**, such as `<Note />` or `<Note color="red" />`. A tag in a line of text (`Some text <Note /> more text`), a tag with children (`<Note>content</Note>`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but its uses share one compiled document, as with `"compile-once"`.
+> **Only a simple tag that stands alone is a use with its own IDs**, such as `<Note />` or `<Note color="red" />` on its own line, in a list item or in a container. A tag in a line of text (`Some text <Note /> more text`), a tag with children (`<Note>content</Note>`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but its uses share one compiled document, as with `"compile-once"`.
+
+### IDs and links in an imported document
+
+With `"compile-per-occurrence"`, the name of the use is put in front of the IDs of the headings in an imported document, and the links in it go to the headings of the same use. If an article uses `<Note />` twice, and `note.mdx` is:
+
+```mdx
+## Usage
+
+## Other {#custom}
+
+[to usage](#usage) [to custom](#custom) [to the end](#the-end)
+```
+
+| In `note.mdx` | First `<Note />` | Second `<Note />` |
+| --- | --- | --- |
+| `## Usage` | `note-usage` | `note-1-usage` |
+| `## Other {#custom}` | `note-custom` | `note-1-custom` |
+| `[to usage](#usage)` | `#note-usage` | `#note-1-usage` |
+| `[to custom](#custom)` | `#note-custom` | `#note-1-custom` |
+| `[to the end](#the-end)`, a heading of the article | `#the-end` | `#the-end` |
+
+A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
+
+These are not separated yet:
+
+- **The footnotes** of an imported document. Each use has the same footnote IDs, such as `user-content-fn-1`, so a footnote link may go to the footnote of another use, or of the article.
+- **The links and IDs written as JSX**, such as `<a href="#usage">` or `<div id="usage">`, and the IDs of the elements that are not headings.
+- **The IDs that your own rehype plugins create**, since they run after the plugins of `@ipikuka/mdx`.
+
+`@ipikuka/mdx` doesn't check that all IDs on the page are unique. For example, a heading `## Note usage` in the article gets the ID `note-usage`, the same as the first use of `## Usage` in `note.mdx`.
 
 The options `modules` (in `evaluate`, `MDXRemote`, `hydrate` and `MDXClient`) and `enableModuleResolution` (in `serialize`) of `next-mdx-remote-client` are passed as they are. See its [module resolution guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/module-resolution.md).
 
