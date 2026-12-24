@@ -1,1 +1,1 @@
-export * from "next-mdx-remote-client/utils";
+export { getFrontmatter } from "next-mdx-remote-client/utils";

@@ -70,9 +70,9 @@
     "access": "public"
   },
   "dependencies": {
-    "@ipikuka/handlers": "^1.0.2",
-    "@ipikuka/plugins": "^2.0.3",
-    "next-mdx-remote-client": "^3.0.0"
+    "@ipikuka/plugins": "^3.0.0",
+    "next-mdx-remote-client": "^3.1.0-beta.12",
+    "unified-mdx-expression-values": "^1.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

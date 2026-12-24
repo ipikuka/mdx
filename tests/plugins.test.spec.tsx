@@ -146,7 +146,7 @@ describe("serialize - smartypants & textr", () => {
     const result = await renderStatic({ source });
 
     expect(result).toMatchInlineSnapshot(`
-      "<p>© 2023 © 2023 ® ® Company™ Company™</p>
+      "<p>© 2023 © 2023 (r) (R) Company™ Company™</p>
       <p>a ± b ∓ c add factor ∓d</p>
       <p>ab − 2 = 3, 5 − 2b = 3, xx − yy, 5 − 2 = 3</p>
       <p>ab + 2 = 3, 5 + 2b = 3, xx + yy, 5 + 2 = 6</p>
@@ -156,7 +156,7 @@ describe("serialize - smartypants & textr", () => {
       <p>ab × 2 = 3, 5 × 2b = 3, xx × yy, 5 × 2 = 6</p>
       <p>x + y × z ÷ a × b ∕ xyz − ipikuka ≥ 0</p>
       <p>2 ≤ 5, a ≥ b, abc ≥ 34, 5 ≤ a</p>
-      <p>a » b, 3 « c, a » b, 3 « c, « russian »</p>
+      <p>a ≫ b, 3 ≪ c, a ≫ b, 3 ≪ c, « russian »</p>
       <p>test. test… test… test…</p>
       <p>test?. test?.. test?.. test?.. test!. test!.. test!.. test!..</p>
       <p>! !! !!! !!! !!! ? ?? ??? ??? ???,,,,,</p>
@@ -210,7 +210,7 @@ describe("serialize - smartypants & textr", () => {
     });
 
     expect(result).toMatchInlineSnapshot(`
-      "<p>© 2023 © 2023 ® ® Company™ Company™</p>
+      "<p>© 2023 © 2023 (r) (R) Company™ Company™</p>
       <p>a ± b ∓ c add factor ∓d</p>
       <p>ab − 2 = 3, 5 − 2b = 3, xx − yy, 5 − 2 = 6</p>
       <p>ab + 2 = 3, 5 + 2b = 3, xx + yy, 5 + 2 = 6</p>
@@ -220,7 +220,7 @@ describe("serialize - smartypants & textr", () => {
       <p>ab × 2 = 3, 5 × 2b = 3, xx × yy, 5 × 2 = 6</p>
       <p>x + y × z ÷ a × b ∕ xyz − ipikuka ≥ 0</p>
       <p>2 ≤ 5, a ≥ b, abc ≥ 34, 5 ≤ a</p>
-      <p>a » b, 3 « c, a » b, 3 « c, « russian »</p>
+      <p>a ≫ b, 3 ≪ c, a ≫ b, 3 ≪ c, « russian »</p>
       <p>test… test… test…</p>
       <p>test?. test?.. test?.. test?.. test!. test!.. test!.. test!..</p>
       <p>! !! !!! !!! !!! ? ?? ??? ??? ???,,,,,</p>

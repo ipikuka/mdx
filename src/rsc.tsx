@@ -1,6 +1,14 @@
 import React from "react";
-import { evaluate as evaluate_ } from "next-mdx-remote-client/rsc";
+import {
+  evaluate as evaluate_,
+  getSourceContext,
+  getSourceInstanceId,
+  operateOnlyInComposedAst,
+} from "next-mdx-remote-client/rsc";
 import type { EvaluateProps, EvaluateResult, MDXRemoteProps } from "next-mdx-remote-client/rsc";
+import type { TocItem } from "@ipikuka/plugins";
+
+import { createMdxOptions, withSourcesCompilation, type Helpers } from "./lib/options.js";
 
 export type {
   MDXRemoteProps,
@@ -8,20 +16,27 @@ export type {
   EvaluateProps,
   EvaluateOptions,
   EvaluateResult,
+  Modules,
+  ModuleNamespace,
+  Sources,
+  SourcesCompilation,
   MDXComponents,
   MDXContent,
   MDXProps,
   MDXModule,
 } from "next-mdx-remote-client/rsc";
 
-import handlers from "@ipikuka/handlers";
-import { plugins, prepare, type TocItem } from "@ipikuka/plugins";
-
 export type { TocItem } from "@ipikuka/plugins";
+
+const helpers = {
+  getSourceContext,
+  getSourceInstanceId,
+  operateOnlyInComposedAst,
+} as Helpers;
 
 /**
  *
- * Opinionated evaluate wrapper for "next-mdx-remote/rsc"
+ * Opinionated evaluate wrapper for "next-mdx-remote-client/rsc"
  *
  */
 export async function evaluate<
@@ -33,28 +48,15 @@ export async function evaluate<
   components = {},
 }: EvaluateProps<TScope>): Promise<EvaluateResult<TFrontmatter, TScope & { toc?: TocItem[] }>> {
   // v8 ignore next
-  const { mdxOptions, ...rest } = options || {};
-
-  const format_ = mdxOptions?.format;
-  const format = format_ === "md" || format_ === "mdx" ? format_ : "mdx";
-  const processedSource = format === "mdx" ? prepare(source) : source;
+  const { mdxOptions, ...options_ } = options || {};
+  const rest = withSourcesCompilation(options_);
 
   return await evaluate_<TFrontmatter, TScope>({
-    source: processedSource,
+    source,
     options: {
-      mdxOptions: {
-        ...mdxOptions,
-        ...plugins({ format }),
-        remarkRehypeOptions: {
-          ...mdxOptions?.remarkRehypeOptions,
-          handlers: {
-            ...handlers({ format }),
-            ...mdxOptions?.remarkRehypeOptions?.handlers,
-          },
-        },
-      },
       vfileDataIntoScope: "toc",
       ...rest,
+      mdxOptions: createMdxOptions(mdxOptions, rest, helpers),
     },
     components,
   });
@@ -62,7 +64,7 @@ export async function evaluate<
 
 /**
  *
- * MDXRemote which uses opinionated wrapper evalute for "next-mdx-remote/rsc"
+ * MDXRemote which uses opinionated wrapper evaluate for "next-mdx-remote-client/rsc"
  *
  */
 export async function MDXRemote(props: MDXRemoteProps): Promise<React.JSX.Element> {

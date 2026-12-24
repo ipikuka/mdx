@@ -1,0 +1,142 @@
+import type { SerializeOptions } from "next-mdx-remote-client/serialize";
+import type { EvaluateOptions } from "next-mdx-remote-client/rsc";
+import {
+  plugins,
+  rehypeFlexibleSlug,
+  rehypeFlexibleToc,
+  type FlexibleSlugOptions,
+} from "@ipikuka/plugins";
+import { withExpressionValues, type GetContext } from "unified-mdx-expression-values";
+
+type MdxOptions =
+  NonNullable<SerializeOptions["mdxOptions"]> | NonNullable<EvaluateOptions["mdxOptions"]>;
+type PluggableList = NonNullable<MdxOptions["rehypePlugins"]>;
+type Pluggable = PluggableList[number];
+type Attacher = Extract<Pluggable, (...parameters: never[]) => unknown>;
+
+/**
+ * The helpers of `next-mdx-remote-client`, from the entry point of the caller
+ * ("next-mdx-remote-client/serialize" or "next-mdx-remote-client/rsc").
+ */
+export type Helpers = {
+  getSourceContext: GetContext;
+  getSourceInstanceId: (node: Parameters<GetContext>[0]) => string | undefined;
+  operateOnlyInComposedAst: (plugin: Attacher) => Attacher;
+};
+
+type Composition = {
+  sources?: SerializeOptions["sources"];
+  sourcesCompilation?: SerializeOptions["sourcesCompilation"];
+};
+
+/**
+ * With "sources", each use of an imported document is compiled on its own by default,
+ * so that each use gets its own heading IDs; the user can still give "compile-once".
+ * Without "sources", nothing is set, since "sourcesCompilation" requires "sources".
+ */
+export function withSourcesCompilation<T extends Composition>(options: T): T {
+  if (options.sources === undefined || options.sourcesCompilation !== undefined) return options;
+
+  return { ...options, sourcesCompilation: "compile-per-occurrence" };
+}
+
+/**
+ * "md" and "mdx" are kept, anything else ("detect", null, undefined) falls back to "mdx"
+ */
+function getFormat(format: MdxOptions["format"]): "md" | "mdx" {
+  return format === "md" ? "md" : "mdx";
+}
+
+function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
+  if (!Array.isArray(entry)) return { plugin: entry, settings: [] };
+
+  const [plugin, ...settings] = entry as readonly unknown[];
+  return { plugin, settings };
+}
+
+/**
+ * The opinionated rehype plugins, with the slug and the toc entries adjusted:
+ * - in MDX, the slug and the toc get the values of the expressions in the headings,
+ * - with "sources", the toc is built from the composed tree, so it has the headings of the imported documents too,
+ * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs.
+ */
+function adjustRehypePlugins(
+  rehypePlugins: PluggableList,
+  format: "md" | "mdx",
+  { sources, sourcesCompilation }: Composition,
+  helpers: Helpers,
+): PluggableList {
+  const composition = sources !== undefined;
+  const perOccurrence = composition && sourcesCompilation === "compile-per-occurrence";
+
+  const withValues = (plugin: Attacher): Attacher =>
+    format === "mdx"
+      ? (withExpressionValues(plugin, helpers.getSourceContext) as Attacher)
+      : plugin;
+
+  return rehypePlugins.map((entry): Pluggable => {
+    const { plugin, settings } = split(entry);
+
+    if (plugin === rehypeFlexibleSlug) {
+      const options = settings[0] as FlexibleSlugOptions | undefined;
+
+      const slugOptions: FlexibleSlugOptions | undefined = perOccurrence
+        ? {
+            ...options,
+            prefix: (node) => {
+              const instanceId = helpers.getSourceInstanceId(node);
+              return instanceId ? `${instanceId}-` : ""; // no prefix for the article itself
+            },
+          }
+        : options;
+
+      return [withValues(rehypeFlexibleSlug as Attacher), slugOptions];
+    }
+
+    if (plugin === rehypeFlexibleToc) {
+      const toc = withValues(rehypeFlexibleToc as Attacher);
+
+      // "operateOnlyInComposedAst" throws without "sources", so it is used only with "sources"
+      return [
+        composition ? helpers.operateOnlyInComposedAst(toc) : toc,
+        ...settings,
+      ] as Pluggable;
+    }
+
+    return entry;
+  });
+}
+
+/**
+ * The opinionated mdxOptions: the plugins of `@ipikuka/plugins` first, then the plugins of the user;
+ * the handlers are merged, the handlers of the user win.
+ */
+export function createMdxOptions<T extends MdxOptions>(
+  mdxOptions: T | undefined,
+  composition: Composition,
+  helpers: Helpers,
+): T {
+  const format = getFormat(mdxOptions?.format);
+
+  const { remarkPlugins, rehypePlugins, recmaPlugins, remarkRehypeOptions } = plugins({
+    format,
+  });
+
+  return {
+    ...mdxOptions,
+    // the remark and rehype lists of @ipikuka/plugins are always there
+    remarkPlugins: [...(remarkPlugins as PluggableList), ...(mdxOptions?.remarkPlugins ?? [])],
+    rehypePlugins: [
+      ...adjustRehypePlugins(rehypePlugins as PluggableList, format, composition, helpers),
+      ...(mdxOptions?.rehypePlugins ?? []),
+    ],
+    recmaPlugins: [...(recmaPlugins ?? []), ...(mdxOptions?.recmaPlugins ?? [])],
+    remarkRehypeOptions: {
+      ...mdxOptions?.remarkRehypeOptions,
+      handlers: {
+        ...remarkRehypeOptions.handlers,
+        ...mdxOptions?.remarkRehypeOptions?.handlers,
+      },
+    },
+  } as T;
+}

@@ -19,13 +19,11 @@ This package is **an opinionated wrapper** of **[next-mdx-remote-client][next-md
 
 ## When should I use this?
 
-**`@ipikuka/mdx`** is battery-included. You don't need to add any remark, rehype, remark plugins because I included them already according to my expertise. If you need to add a plugin let me know opening an issue.
+**`@ipikuka/mdx`** is battery-included and plug-and-play. You don't need to add any remark, rehype or recma plugins, because I included them already according to my expertise. You can still add your own plugins, they run after mine. If you think a plugin is missing, let me know by opening an issue.
 
-The **plugins** used in **`@ipikuka/mdx`** comes from [**`@ipikuka/plugins`**](https://github.com/ipikuka/plugins/) which provides **`remarkPlugins`**, **`rehypePlugins`**, **`recmaPlugins`**.
+The **plugins** and the **handlers** used in **`@ipikuka/mdx`** come from [**`@ipikuka/plugins`**](https://github.com/ipikuka/plugins/), which provides **`remarkPlugins`**, **`rehypePlugins`**, **`recmaPlugins`** and **`remarkRehypeOptions.handlers`**.
 
-The **rehype handlers** used in **`@ipikuka/mdx`** comes from [**`@ipikuka/handlers`**](https://github.com/ipikuka/handlers/) which provides **`remarkRehypeOptions["handlers"]`**.
-
-Thanks to **`@ipikuka/plugins`** and **`@ipikuka/handlers`**, markdown/MDX content will support:
+Thanks to **`@ipikuka/plugins`**, markdown/MDX content will support:
 + **bold texts**, **italic texts**,
 + **lists**, **blockquotes**, **headings**,
 + **table of contents (TOC)**,
@@ -56,13 +54,16 @@ or
 yarn add @ipikuka/mdx
 ```
 
+> [!NOTE]
+> The version 2 is in beta, since it uses the beta of `next-mdx-remote-client` for the [imported documents](#imported-documents). Install it with `npm install @ipikuka/mdx@beta`.
+
 ## Usage
 
 This package is peer dependent on `react` and `react-dom`, so it is assumed that you have already installed them. The `next-mdx-remote-client` comes with `@ipikuka/mdx` as a dependency.
 
 ### Example with `Next.js` pages router
 
-**`@ipikuka/mdx`** provides a **`serialize`** function. The `serialize` function is an opinionated wrapper of the `serialize` function of the **`next-mdx-remote-client`** which is a set of light utilities allowing MDX to be loaded within `getStaticProps` or `gerServerSideProps` and hydrated correctly on the client.
+**`@ipikuka/mdx`** provides a **`serialize`** function. The `serialize` function is an opinionated wrapper of the `serialize` function of the **`next-mdx-remote-client`** which is a set of light utilities allowing MDX to be loaded within `getStaticProps` or `getServerSideProps` and hydrated correctly on the client.
 
 **`@ipikuka/mdx`** provides also **`hydrate`** function and **`MDXClient`** component for "pages" router.
 
@@ -164,17 +165,79 @@ The content of the tip (thanks to remark-flexible-containers)
 }
 ```
 
+## What the wrapper does
+
+Beside the plugins, **`serialize`** and **`evaluate`** of **`@ipikuka/mdx`** do these for you:
+
+- **The table of contents** of the document is in the `scope` as `toc`, so you can use `{toc}` in MDX, and it is in the result as `scope.toc`. The type of an item is exported as `TocItem`. Headings of depth 1 are not in it.
+- **A heading with a value**, such as `## {frontmatter.title}` or `## What is new in {version}`, gets an ID and an entry in the table of contents with the value, not with an empty text. The values come from the frontmatter and the `scope`.
+- **Your plugins** in `mdxOptions.remarkPlugins`, `rehypePlugins` and `recmaPlugins` run **after** the plugins of `@ipikuka/plugins`. They don't replace them.
+- **Your handlers** in `mdxOptions.remarkRehypeOptions.handlers` are merged with the handlers of `@ipikuka/plugins`. For the same node type, yours win.
+- **The format** `"md"` uses the plugins for markdown. Any other format, also no format, uses the plugins for MDX.
+
+## Imported documents
+
+**`next-mdx-remote-client`** can compose an article with the MDX documents that it imports, with the option `sources`. See its [source composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-composition.md).
+
+**`@ipikuka/mdx`** prepares the plugins for it, you don't need to wrap any plugin:
+
+- With **`sources`**, the table of contents has the headings of the imported documents too.
+- With **`sources`**, the default of **`sourcesCompilation`** is **`"compile-per-occurrence"`** in `@ipikuka/mdx` (in `next-mdx-remote-client`, it is `"compile-once"`). Each use of an imported document is compiled on its own and gets its own heading IDs. If an article uses `<Note />` twice, the heading `## Usage` of `note.mdx` gets the IDs `note-usage` and `note-1-usage`, and the table of contents links to both. See the [source instance composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-instance-composition.md).
+- If you give **`sourcesCompilation: "compile-once"`**, each imported document is compiled once and all its uses are the same, also their heading IDs. It is faster, and the page of the `pages` router is smaller.
+
+```js
+import { MDXRemote } from "@ipikuka/mdx/rsc";
+
+const source = `import Note from "./note.mdx";
+
+# My article
+
+<Note />
+
+<Note />
+`;
+
+export default async function Page() {
+  return (
+    <MDXRemote
+      source={source}
+      options={{
+        sources: { "https://example.com/note.mdx": "## Usage" },
+        mdxOptions: { baseUrl: "https://example.com/article.mdx" },
+      }}
+    />
+  );
+}
+```
+
+> [!WARNING]
+> **The heading IDs of an imported document can change when you edit the article.** The names of the uses are given in order: `note`, `note-1`, `note-2`. If you add a `<Note />` at the top, it becomes `note`, and the old `note` becomes `note-1`. The table of contents stays correct, but a link that someone saved may now go to another heading. If links from outside must keep working, write the IDs yourself, or use `sourcesCompilation: "compile-once"`.
+
+> [!NOTE]
+> **Only a simple tag on its own line is a use with its own IDs**, such as `<Note />` or `<Note color="red" />`. A tag in a line of text (`Some text <Note /> more text`), a tag with children (`<Note>content</Note>`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but its uses share one compiled document, as with `"compile-once"`.
+
+The options `modules` (in `evaluate`, `MDXRemote`, `hydrate` and `MDXClient`) and `enableModuleResolution` (in `serialize`) of `next-mdx-remote-client` are passed as they are. See its [module resolution guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/module-resolution.md).
+
+## Exports
+
+**`@ipikuka/mdx`** exports only the basic functions and components, opinionated:
+
+| Entry | Exports |
+| --- | --- |
+| `@ipikuka/mdx` or `@ipikuka/mdx/csr` | `MDXClient`, `MDXClientLazy`, `hydrate`, `hydrateLazy`, `MDXProvider` |
+| `@ipikuka/mdx/serialize` | `serialize` |
+| `@ipikuka/mdx/rsc` | `MDXRemote`, `evaluate` |
+| `@ipikuka/mdx/utils` | `getFrontmatter` |
+
+If you need something else of `next-mdx-remote-client`, use `next-mdx-remote-client` directly.
+
 ## Options
 
-**`@ipikuka/mdx`** has the same options with **`next-mdx-remote-client`** as a wrapper.
-
-See **[next-mdx-remote-client][next-mdx-remote-client]**.
+**`@ipikuka/mdx`** has the same options as **`next-mdx-remote-client`**. See **[next-mdx-remote-client][next-mdx-remote-client]**.
 
 ## Types
 
-**`@ipikuka/mdx`** is fully typed with [TypeScript][url-typescript] and exposes the same types as **`next-mdx-remote-client`** does.
-
-See **[next-mdx-remote-client][next-mdx-remote-client]**.
+**`@ipikuka/mdx`** is fully typed with [TypeScript][url-typescript]. It exports the types of the options and the results of `next-mdx-remote-client` for its own exports, and `TocItem`.
 
 ## Compatibility
 

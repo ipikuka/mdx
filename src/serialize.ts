@@ -1,18 +1,38 @@
-import { serialize as serialize_ } from "next-mdx-remote-client/serialize";
+import {
+  serialize as serialize_,
+  getSourceContext,
+  getSourceInstanceId,
+  operateOnlyInComposedAst,
+} from "next-mdx-remote-client/serialize";
 import type {
   SerializeResult,
   SerializeProps,
   SerializeOptions,
+  Sources,
+  SourcesCompilation,
 } from "next-mdx-remote-client/serialize";
+import type { TocItem } from "@ipikuka/plugins";
 
-import handlers from "@ipikuka/handlers";
-import { plugins, prepare, type TocItem } from "@ipikuka/plugins";
+import { createMdxOptions, withSourcesCompilation, type Helpers } from "./lib/options.js";
 
-export type { SerializeResult, SerializeProps, SerializeOptions, TocItem };
+export type {
+  SerializeResult,
+  SerializeProps,
+  SerializeOptions,
+  Sources,
+  SourcesCompilation,
+  TocItem,
+};
+
+const helpers = {
+  getSourceContext,
+  getSourceInstanceId,
+  operateOnlyInComposedAst,
+} as Helpers;
 
 /**
  *
- * Opinionated serialize wrapper for "next-mdx-remote/serialize"
+ * Opinionated serialize wrapper for "next-mdx-remote-client/serialize"
  *
  */
 export async function serialize<
@@ -24,28 +44,15 @@ export async function serialize<
 }: SerializeProps<TScope>): Promise<
   SerializeResult<TFrontmatter, TScope & { toc?: TocItem[] }>
 > {
-  const { mdxOptions, ...rest } = options || {};
-
-  const format_ = mdxOptions?.format;
-  const format = format_ === "md" || format_ === "mdx" ? format_ : "mdx";
-  const processedSource = format === "mdx" ? prepare(source) : source;
+  const { mdxOptions, ...options_ } = options || {};
+  const rest = withSourcesCompilation(options_);
 
   return await serialize_<TFrontmatter, TScope>({
-    source: processedSource,
+    source,
     options: {
-      mdxOptions: {
-        ...mdxOptions,
-        ...plugins({ format }),
-        remarkRehypeOptions: {
-          ...mdxOptions?.remarkRehypeOptions,
-          handlers: {
-            ...handlers({ format }),
-            ...mdxOptions?.remarkRehypeOptions?.handlers,
-          },
-        },
-      },
       vfileDataIntoScope: "toc",
       ...rest,
+      mdxOptions: createMdxOptions(mdxOptions, rest, helpers),
     },
   });
 }

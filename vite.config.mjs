@@ -11,7 +11,7 @@ export default defineConfig({
         ["json", { file: "coverage.json" }],
         "text",
       ],
-      include: ["src/rsc.tsx", "src/serialize.ts"],
+      include: ["src/rsc.tsx", "src/serialize.ts", "src/lib/options.ts"],
       thresholds: {
         lines: 100,
         functions: 100,

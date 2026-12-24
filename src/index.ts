@@ -4,7 +4,6 @@ export {
   MDXClient,
   MDXClientLazy,
   MDXProvider,
-  useMDXComponents,
 } from "next-mdx-remote-client";
 
 export type {
@@ -12,6 +11,8 @@ export type {
   HydrateResult,
   MDXClientProps,
   SerializeResult,
+  Modules,
+  ModuleNamespace,
   MDXComponents,
   MDXContent,
   MDXProps,
