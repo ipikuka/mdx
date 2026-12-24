@@ -70,8 +70,8 @@
     "access": "public"
   },
   "dependencies": {
-    "@ipikuka/plugins": "^3.0.0",
-    "next-mdx-remote-client": "^3.1.0-beta.12",
+    "@ipikuka/plugins": "^3.1.0",
+    "next-mdx-remote-client": "^3.1.0-beta.13",
     "unified-mdx-expression-values": "^1.0.1"
   },
   "devDependencies": {
