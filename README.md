@@ -175,6 +175,16 @@ Beside the plugins, **`serialize`** and **`evaluate`** of **`@ipikuka/mdx`** do 
 - **Your handlers** in `mdxOptions.remarkRehypeOptions.handlers` are merged with the handlers of `@ipikuka/plugins`. For the same node type, yours win.
 - **The format** `"md"` uses the plugins for markdown. Any other format, also no format, uses the plugins for MDX.
 
+### Find the plugin that throws
+
+If the MDX can't be compiled, the result has an `error`. Its `message` tells what went wrong, and `error.cause` is the original error. If a plugin threw it, `error.cause.stack` shows the file and the line of that plugin, also for the plugins of `@ipikuka/plugins`:
+
+```js
+if (error) console.error(error.cause?.stack);
+```
+
+In the pages router, `error.cause` is a plain object, not an `Error`, because `serialize` returns a result that can be sent to the page. Its `stack` shows the file paths of your server, so don't pass `error.cause` to the browser in production. See [Find the plugin that throws](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/README.md#find-the-plugin-that-throws) in **`next-mdx-remote-client`**.
+
 ## Imported documents
 
 **`next-mdx-remote-client`** can compose an article with the MDX documents that it imports, with the option `sources`. See its [source composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-composition.md).

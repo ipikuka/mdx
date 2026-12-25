@@ -1,43 +1,9 @@
 import { describe, expect, test } from "vitest";
-import * as React from "react";
-import ReactDOMServer from "react-dom/server";
 import dedent from "dedent";
 
-import { MDXClient, type MDXComponents } from "../src/index.js";
-import { serialize, type SerializeOptions, type TocItem } from "../src/serialize.js";
-import { evaluate, type EvaluateOptions } from "../src/rsc.js";
+import { type TocItem } from "../src/serialize.js";
 
-type Options = SerializeOptions & EvaluateOptions;
-
-type Outcome = { html: string; toc?: TocItem[]; error?: Error };
-
-/**
- * The same source and options, in the "pages" router (serialize + MDXClient)
- * and in the "app" router (evaluate).
- */
-const routers: Record<
-  string,
-  (source: string, options?: Options, components?: MDXComponents) => Promise<Outcome>
-> = {
-  pages: async (source, options, components) => {
-    const result = await serialize<Record<string, unknown>>({ source, options });
-
-    if ("error" in result) return { html: "", error: result.error };
-
-    const html = ReactDOMServer.renderToStaticMarkup(
-      <MDXClient {...result} components={components} />,
-    );
-
-    return { html, toc: result.scope.toc };
-  },
-  app: async (source, options, components) => {
-    const { content, scope, error } = await evaluate({ source, options, components });
-
-    if (error) return { html: "", error };
-
-    return { html: ReactDOMServer.renderToStaticMarkup(content), toc: scope.toc };
-  },
-};
+import { routers } from "./utils/index.js";
 
 const ids = (html: string) => [...html.matchAll(/<h\d id="([^"]*)"/g)].map((m) => m[1]);
 const toc = (items: TocItem[] | undefined) =>
