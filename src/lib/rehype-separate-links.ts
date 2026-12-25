@@ -1,22 +1,8 @@
-import type { Element, Root } from "hast";
+import type { Root } from "hast";
 import type { VFile } from "vfile";
+import { visit } from "unist-util-visit";
 
 type GetSourceInstanceId = (target: VFile) => string | undefined;
-
-type Parent = { type: string; children: unknown[] };
-
-/**
- * calls the visitor for every element, also inside the nodes that are not elements,
- * such as the JSX of MDX, which can contain markdown links
- */
-function visitElements(parent: Parent, visitor: (element: Element) => void): void {
-  for (const child of parent.children) {
-    const node = child as { type: string; children?: unknown };
-
-    if (node.type === "element") visitor(node as Element);
-    if (Array.isArray(node.children)) visitElements(node as Parent, visitor);
-  }
-}
 
 function decode(fragment: string): string {
   try {
@@ -46,11 +32,12 @@ export function createRehypeSeparateLinks(getSourceInstanceId: GetSourceInstance
 
       const ids = new Set<string>();
 
-      visitElements(tree, ({ properties }) => {
+      // the elements inside the JSX of MDX, such as markdown links, are visited too
+      visit(tree, "element", ({ properties }) => {
         if (typeof properties.id === "string") ids.add(properties.id);
       });
 
-      visitElements(tree, ({ properties }) => {
+      visit(tree, "element", ({ properties }) => {
         const { href } = properties;
         if (typeof href !== "string" || !href.startsWith("#")) return;
 
