@@ -2,6 +2,7 @@ import React from "react";
 import {
   evaluate as evaluate_,
   getSourceContext,
+  getSourceDeclarations,
   getSourceInstanceId,
   operateOnlyInComposedAst,
 } from "next-mdx-remote-client/rsc";
@@ -30,6 +31,7 @@ export type { TocItem } from "@ipikuka/plugins";
 
 const helpers = {
   getSourceContext,
+  getSourceDeclarations,
   getSourceInstanceId,
   operateOnlyInComposedAst,
 } as Helpers;

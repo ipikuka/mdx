@@ -71,8 +71,8 @@
   },
   "dependencies": {
     "@ipikuka/plugins": "^3.2.2",
-    "next-mdx-remote-client": "^3.1.0-beta.14",
-    "unified-mdx-expression-values": "^1.0.1",
+    "next-mdx-remote-client": "^3.1.0-beta.15",
+    "unified-mdx-expression-values": "^1.2.0",
     "unist-util-visit": "^5.2.0"
   },
   "devDependencies": {
@@ -82,7 +82,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
-    "@vitest/eslint-plugin": "^1.6.28",
+    "@vitest/eslint-plugin": "^1.6.29",
     "dedent": "^1.7.2",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

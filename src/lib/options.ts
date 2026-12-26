@@ -6,7 +6,12 @@ import {
   rehypeFlexibleToc,
   type FlexibleSlugOptions,
 } from "@ipikuka/plugins";
-import { withExpressionValues, type GetContext } from "unified-mdx-expression-values";
+import {
+  withExpressionValues,
+  type GetContext,
+  type GetDeclarations,
+  type Options as ExpressionValuesOptions,
+} from "unified-mdx-expression-values";
 
 import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
 
@@ -22,6 +27,7 @@ type Attacher = Extract<Pluggable, (...parameters: never[]) => unknown>;
  */
 export type Helpers = {
   getSourceContext: GetContext;
+  getSourceDeclarations: GetDeclarations;
   getSourceInstanceId: (node: Parameters<GetContext>[0]) => string | undefined;
   operateOnlyInComposedAst: (plugin: Attacher) => Attacher;
 };
@@ -58,7 +64,7 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
 
 /**
  * The opinionated rehype plugins, with the slug and the toc entries adjusted:
- * - in MDX, the slug and the toc get the values of the expressions in the headings,
+ * - in MDX, the slug and the toc get the values of the expressions in the headings, also of "export const" in the same document,
  * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
  *   and the links in it to these IDs reach the headings of the same use.
@@ -72,9 +78,9 @@ function adjustRehypePlugins(
   const perOccurrence =
     sources !== undefined && sourcesCompilation === "compile-per-occurrence";
 
-  const withValues = (plugin: Attacher): Attacher =>
+  const withValues = (plugin: Attacher, options?: ExpressionValuesOptions): Attacher =>
     format === "mdx"
-      ? (withExpressionValues(plugin, helpers.getSourceContext) as Attacher)
+      ? (withExpressionValues(plugin, helpers.getSourceContext, options) as Attacher)
       : plugin;
 
   return rehypePlugins.flatMap((entry): Pluggable[] => {
@@ -102,7 +108,10 @@ function adjustRehypePlugins(
     }
 
     if (plugin === rehypeFlexibleToc) {
-      const toc = withValues(rehypeFlexibleToc as Attacher);
+      // the composed tree has no imports and exports, so the values of "export const" come from nmrc
+      const toc = withValues(rehypeFlexibleToc as Attacher, {
+        getDeclarations: helpers.getSourceDeclarations,
+      });
 
       // runs after all the other plugins; without "sources", on the document itself
       return [[helpers.operateOnlyInComposedAst(toc), ...settings] as Pluggable];

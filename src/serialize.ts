@@ -1,6 +1,7 @@
 import {
   serialize as serialize_,
   getSourceContext,
+  getSourceDeclarations,
   getSourceInstanceId,
   operateOnlyInComposedAst,
 } from "next-mdx-remote-client/serialize";
@@ -26,6 +27,7 @@ export type {
 
 const helpers = {
   getSourceContext,
+  getSourceDeclarations,
   getSourceInstanceId,
   operateOnlyInComposedAst,
 } as Helpers;
