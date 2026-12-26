@@ -274,7 +274,7 @@ describe("serialize", () => {
       Expected a closing tag for \`<GITHUB_USER>\` (1:18-1:31) before the end of \`paragraph\`
 
       > 1 | This is very bad <GITHUB_USER>
-          |                  ^
+          |                  ^^^^^^^^^^^^^
 
       More information: https://mdxjs.com/docs/troubleshooting-mdx"
     `);

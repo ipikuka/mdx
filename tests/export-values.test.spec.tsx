@@ -193,7 +193,7 @@ describe.each(Object.keys(routers))("export const in a heading, in the %s router
     });
 
     // ******************************************
-    test("9. a value that can't be computed, the same name in the scope: no value", async () => {
+    test("9. a value that can't be computed, the same name in the scope: the expression as it is written", async () => {
       const { html, toc, error } = await run(article, {
         scope: { name: "scoped" },
         mdxOptions: { baseUrl },
@@ -204,8 +204,8 @@ describe.each(Object.keys(routers))("export const in a heading, in the %s router
       });
 
       expect(error).toBeUndefined();
-      expect(ids(html)).toEqual([`${p("note")}hi-`]);
-      expect(values(toc)).toEqual(["Hi "]); // not "Hi scoped"
+      expect(ids(html)).toEqual([`${p("note")}hi-name`]);
+      expect(values(toc)).toEqual(["Hi {name}"]); // not "Hi scoped"
       expectTocMatchesIds(html, toc);
     });
   });
