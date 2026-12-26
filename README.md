@@ -246,11 +246,20 @@ With `"compile-per-occurrence"`, the name of the use is put in front of the IDs 
 | `[to custom](#custom)` | `#note-custom` | `#note-1-custom` |
 | `[to the end](#the-end)`, a heading of the article | `#the-end` | `#the-end` |
 
+The footnotes of each use get the name too, so a footnote link and its backlink stay in the same use:
+
+| In `note.mdx` | First `<Note />` | Second `<Note />` | The article |
+| --- | --- | --- | --- |
+| a footnote `[^1]` | `note-user-content-fn-1` | `note-1-user-content-fn-1` | `user-content-fn-1` |
+| its reference | `note-user-content-fnref-1` | `note-1-user-content-fnref-1` | `user-content-fnref-1` |
+| the "Footnotes" heading | `note-footnote-label` | `note-1-footnote-label` | `footnote-label` |
+
+Each use still has its own "Footnotes" section, numbered from 1, after its content. Only the IDs that `remark-rehype` creates for the footnotes get the name, not the IDs written in a footnote.
+
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 
 These are not separated yet:
 
-- **The footnotes** of an imported document. Each use has the same footnote IDs, such as `user-content-fn-1`, so a footnote link may go to the footnote of another use, or of the article.
 - **The links and IDs written as JSX**, such as `<a href="#usage">` or `<div id="usage">`, and the IDs of the elements that are not headings.
 - **The IDs that your own rehype plugins create**, since they run after the plugins of `@ipikuka/mdx`.
 

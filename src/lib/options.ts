@@ -13,6 +13,7 @@ import {
   type Options as ExpressionValuesOptions,
 } from "unified-mdx-expression-values";
 
+import { createRehypeSeparateFootnotes } from "./rehype-separate-footnotes.js";
 import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
 
 type MdxOptions =
@@ -67,7 +68,7 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
  * - in MDX, the slug and the toc get the values of the expressions in the headings, also of "export const" in the same document,
  * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
- *   and the links in it to these IDs reach the headings of the same use.
+ *   and the links in it to these IDs reach the headings of the same use; its footnotes get their own IDs too.
  */
 function adjustRehypePlugins(
   rehypePlugins: PluggableList,
@@ -102,6 +103,8 @@ function adjustRehypePlugins(
 
       return [
         [withValues(rehypeFlexibleSlug as Attacher), slugOptions],
+        // the footnote IDs of a use get its name, before the links of rehype-autolink-headings; does nothing without a name
+        createRehypeSeparateFootnotes(helpers.getSourceInstanceId),
         // after the IDs are final, before the links of rehype-autolink-headings; does nothing without a name
         createRehypeSeparateLinks(helpers.getSourceInstanceId),
       ];

@@ -327,7 +327,7 @@ describe.each(Object.keys(routers))("separated IDs and links in the %s router", 
   });
 
   // ******************************************
-  test("the footnotes don't change", async () => {
+  test("the footnotes of each use get the name of the use", async () => {
     const note = "Text.[^1]\n\n[^1]: Footnote.";
 
     const { html, error } = await run(article, {
@@ -336,13 +336,17 @@ describe.each(Object.keys(routers))("separated IDs and links in the %s router", 
     });
 
     expect(error).toBeUndefined();
-    expect(html.match(/ id="user-content-fn-1"/g)).toHaveLength(2);
-    expect(html.match(/ id="user-content-fnref-1"/g)).toHaveLength(2);
-    expect(html.match(/ id="footnote-label"/g)).toHaveLength(2);
-    expect(html.match(/href="#user-content-fn-1"/g)).toHaveLength(2);
-    expect(html.match(/href="#user-content-fnref-1"/g)).toHaveLength(2);
-    expect(html).not.toContain("note-user-content");
-    expect(html).not.toContain("note-footnote-label");
+
+    for (const name of ["note", "note-1"]) {
+      expect(html).toContain(` id="${name}-user-content-fn-1"`);
+      expect(html).toContain(` id="${name}-user-content-fnref-1"`);
+      expect(html).toContain(` id="${name}-footnote-label"`);
+      expect(html).toContain(`href="#${name}-user-content-fn-1"`);
+      expect(html).toContain(`href="#${name}-user-content-fnref-1"`);
+    }
+
+    expect(html).not.toContain(' id="user-content-fn-1"');
+    expect(html).not.toContain(' id="footnote-label"');
   });
 
   // ******************************************
