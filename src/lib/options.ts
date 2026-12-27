@@ -18,6 +18,9 @@ import {
 import { createRehypeSeparateFootnotes } from "./rehype-separate-footnotes.js";
 import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
 import { createSourceNames } from "./source-names.js";
+import { createFootnotes, DATA } from "./footnotes.js";
+
+type VfileDataIntoScope = NonNullable<SerializeOptions["vfileDataIntoScope"]>;
 
 type MdxOptions =
   NonNullable<SerializeOptions["mdxOptions"]> | NonNullable<EvaluateOptions["mdxOptions"]>;
@@ -53,6 +56,27 @@ export function withSourcesCompilation<T extends Composition>(options: T): T {
   return { ...options, sourcesCompilation: "compile-per-occurrence" };
 }
 
+type Footnotes = ReturnType<typeof createFootnotes>;
+
+const isPerOccurrence = ({ sources, sourcesCompilation }: Composition) =>
+  sources !== undefined && sourcesCompilation === "compile-per-occurrence";
+
+/**
+ * With "compile-per-occurrence", the numbers of the footnotes go into the scope of the article too,
+ * next to the fields that the user gives.
+ */
+export function withFootnotesInScope<
+  T extends Composition & { vfileDataIntoScope?: VfileDataIntoScope },
+>(options: T): T {
+  if (!isPerOccurrence(options)) return options;
+
+  const { vfileDataIntoScope: fields } = options;
+  if (fields === true) return options;
+
+  const list = fields === undefined ? [] : Array.isArray(fields) ? fields : [fields];
+  return { ...options, vfileDataIntoScope: [...list, DATA] };
+}
+
 /**
  * "md" and "mdx" are kept, anything else ("detect", null, undefined) falls back to "mdx"
  */
@@ -74,12 +98,14 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
  *   and the links in it to these IDs reach the headings of the same use; its footnotes get their own IDs too.
  *   A document that is not a use, such as Card in <Card>...</Card>, gets a name too, such as "card.import".
+ * - with "compile-per-occurrence" in MDX, the footnotes of all documents are in one section at the end of the article.
  */
 function adjustRehypePlugins(
   rehypePlugins: PluggableList,
   format: "md" | "mdx",
   { sources, sourcesCompilation }: Composition,
   helpers: Helpers,
+  footnotes: Footnotes | undefined,
 ): PluggableList {
   const perOccurrence =
     sources !== undefined && sourcesCompilation === "compile-per-occurrence";
@@ -126,6 +152,13 @@ function adjustRehypePlugins(
         createRehypeSeparateFootnotes(nameOf),
         // after the IDs are final, before the links of rehype-autolink-headings; does nothing without a name
         createRehypeSeparateLinks(nameOf),
+        // the footnotes of all documents in one section at the end of the article
+        ...(footnotes
+          ? [
+              footnotes.rehypeFootnotes as Attacher,
+              helpers.operateOnlyInComposedAst(footnotes.rehypeNumberFootnotes as Attacher),
+            ]
+          : []),
       ];
     }
 
@@ -158,15 +191,38 @@ export function createMdxOptions<T extends MdxOptions>(
     format,
   });
 
+  // one "Footnotes" section for all documents, only in MDX with "compile-per-occurrence"
+  const footnotes =
+    format === "mdx" && isPerOccurrence(composition)
+      ? createFootnotes({
+          getSourceInstanceId: helpers.getSourceInstanceId,
+          getSourceId: helpers.getSourceId,
+          getSourceContext: helpers.getSourceContext,
+          remarkRehypeOptions: mdxOptions?.remarkRehypeOptions,
+          sources: composition.sources as Record<string, unknown>,
+          baseUrl: mdxOptions?.baseUrl,
+        })
+      : undefined;
+
   return {
     ...mdxOptions,
     // the remark and rehype lists of @ipikuka/plugins are always there
     remarkPlugins: [...(remarkPlugins as PluggableList), ...(mdxOptions?.remarkPlugins ?? [])],
     rehypePlugins: [
-      ...adjustRehypePlugins(rehypePlugins as PluggableList, format, composition, helpers),
+      ...adjustRehypePlugins(
+        rehypePlugins as PluggableList,
+        format,
+        composition,
+        helpers,
+        footnotes,
+      ),
       ...(mdxOptions?.rehypePlugins ?? []),
     ],
-    recmaPlugins: [...(recmaPlugins ?? []), ...(mdxOptions?.recmaPlugins ?? [])],
+    recmaPlugins: [
+      ...(recmaPlugins ?? []),
+      ...(footnotes ? [footnotes.recmaFootnotes as Attacher] : []),
+      ...(mdxOptions?.recmaPlugins ?? []),
+    ],
     remarkRehypeOptions: {
       ...mdxOptions?.remarkRehypeOptions,
       handlers: {

@@ -15,7 +15,12 @@ import type {
 } from "next-mdx-remote-client/serialize";
 import type { TocItem } from "@ipikuka/plugins";
 
-import { createMdxOptions, withSourcesCompilation, type Helpers } from "./lib/options.js";
+import {
+  createMdxOptions,
+  withFootnotesInScope,
+  withSourcesCompilation,
+  type Helpers,
+} from "./lib/options.js";
 
 export type {
   SerializeResult,
@@ -53,10 +58,10 @@ export async function serialize<
 
   return await serialize_<TFrontmatter, TScope>({
     source,
-    options: {
+    options: withFootnotesInScope({
       vfileDataIntoScope: "toc",
       ...rest,
       mdxOptions: createMdxOptions(mdxOptions, rest, helpers),
-    },
+    }),
   });
 }

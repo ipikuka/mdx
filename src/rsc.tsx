@@ -10,7 +10,12 @@ import {
 import type { EvaluateProps, EvaluateResult, MDXRemoteProps } from "next-mdx-remote-client/rsc";
 import type { TocItem } from "@ipikuka/plugins";
 
-import { createMdxOptions, withSourcesCompilation, type Helpers } from "./lib/options.js";
+import {
+  createMdxOptions,
+  withFootnotesInScope,
+  withSourcesCompilation,
+  type Helpers,
+} from "./lib/options.js";
 
 export type {
   MDXRemoteProps,
@@ -57,11 +62,11 @@ export async function evaluate<
 
   return await evaluate_<TFrontmatter, TScope>({
     source,
-    options: {
+    options: withFootnotesInScope({
       vfileDataIntoScope: "toc",
       ...rest,
       mdxOptions: createMdxOptions(mdxOptions, rest, helpers),
-    },
+    }),
     components,
   });
 }

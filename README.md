@@ -246,15 +246,49 @@ With `"compile-per-occurrence"`, the name of the use is put in front of the IDs 
 | `[to custom](#custom)` | `#note-custom` | `#note-1-custom` |
 | `[to the end](#the-end)`, a heading of the article | `#the-end` | `#the-end` |
 
-The footnotes of each use get the name too, so a footnote link and its backlink stay in the same use:
+The footnotes of each use get the name too:
 
 | In `note.mdx` | First `<Note />` | Second `<Note />` | The article |
 | --- | --- | --- | --- |
 | a footnote `[^1]` | `note-user-content-fn-1` | `note-1-user-content-fn-1` | `user-content-fn-1` |
 | its reference | `note-user-content-fnref-1` | `note-1-user-content-fnref-1` | `user-content-fnref-1` |
-| the "Footnotes" heading | `note-footnote-label` | `note-1-footnote-label` | `footnote-label` |
 
-Each use still has its own "Footnotes" section, numbered from 1, after its content. Only the IDs that `remark-rehype` creates for the footnotes get the name, not the IDs written in a footnote.
+Only the IDs that `remark-rehype` creates for the footnotes get the name, not the IDs written in a footnote.
+
+### One "Footnotes" section
+
+With `"compile-per-occurrence"`, the footnotes of all documents are in one "Footnotes" section at the end of the article, numbered in reading order, with the heading `footnote-label`. The table of contents has this one heading.
+
+```mdx
+import Note from "./note.mdx";
+
+Main text[^1].
+
+<Note />
+
+<Note />
+
+[^1]: Shared definition.
+```
+
+If `note.mdx` is `Note text[^s] and[^2].` with `[^s]: Shared definition.` and `[^2]: Note two.`, the page has:
+
+```
+Main text¹  Note text¹ and²  Note text¹ and²
+
+Footnotes
+1. Shared definition. ↩ ↩² ↩³
+2. Note two. ↩ ↩²
+```
+
+- **Definitions that look the same are one entry**, in all documents and with any label. Case, quotes, dashes, markup and link targets count; IDs, `*a*` or `_a_`, line breaks and spaces don't. The entry keeps the ID of the first definition, here `user-content-fn-1`, and has a backlink for each reference.
+- **A definition is MDX**, as in its own document: components such as `<Badge>`, the imports and `export const` of its document, and the scope. A value that is known only at run time, such as `{today}` with `export const today = new Date().getFullYear()`, is fine; such a definition is one entry only with the same definition of the same document.
+- **A definition can't use `props`**, such as `{props.name}`, since the section is not in the use. It is an error.
+- The options `footnoteLabel`, `footnoteLabelTagName`, `footnoteLabelProperties`, `footnoteBackLabel` and `footnoteBackContent` of `remarkRehypeOptions` are kept.
+- The numbers are in the scope of the result as `__footnotes`, next to `toc`. The names `__footnotes` and `__footnoteDefs` can't be in your scope.
+- A tag with children, such as `<Card>…</Card>`, keeps its own section, see below.
+
+With `"compile-once"`, without `sources` or with the format `md`, each document keeps its own section, as `remark-gfm` makes it.
 
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 
@@ -278,7 +312,7 @@ import Avatar from "./avatar.mdx";
 The `.` never occurs in the names of the uses, so a copy never gets the name of a use. In a CSS selector, write it as `#card\.import-card`.
 
 > [!NOTE]
-> **Two tags with children in the same document, such as two `<Card>…</Card>`, share one copy, so the headings and footnotes of `card.mdx` get the same IDs twice.** The IDs of their children are separate. To give each its own IDs, write the content of `card.mdx` without headings and footnotes, or write `<Card />` without children. The headings of a copy are not in the table of contents.
+> **Two tags with children in the same document, such as two `<Card>…</Card>`, share one copy, so the headings and footnotes of `card.mdx` get the same IDs twice.** The IDs of their children are separate. To give each its own IDs, write the content of `card.mdx` without headings and footnotes, or write `<Card />` without children. The headings of a copy are not in the table of contents, and its footnotes are in a section of its own, not in the "Footnotes" section of the article.
 
 These are not separated yet:
 

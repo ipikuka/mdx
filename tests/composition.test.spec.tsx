@@ -327,7 +327,7 @@ describe.each(Object.keys(routers))("separated IDs and links in the %s router", 
   });
 
   // ******************************************
-  test("the footnotes of each use get the name of the use", async () => {
+  test("the footnotes of the uses are in one section of the article", async () => {
     const note = "Text.[^1]\n\n[^1]: Footnote.";
 
     const { html, error } = await run(article, {
@@ -337,16 +337,17 @@ describe.each(Object.keys(routers))("separated IDs and links in the %s router", 
 
     expect(error).toBeUndefined();
 
+    // each use keeps its reference, both go to the one entry
     for (const name of ["note", "note-1"]) {
-      expect(html).toContain(` id="${name}-user-content-fn-1"`);
       expect(html).toContain(` id="${name}-user-content-fnref-1"`);
-      expect(html).toContain(` id="${name}-footnote-label"`);
-      expect(html).toContain(`href="#${name}-user-content-fn-1"`);
       expect(html).toContain(`href="#${name}-user-content-fnref-1"`);
     }
+    expect(html.match(/href="#note-user-content-fn-1"/g)).toHaveLength(2);
 
-    expect(html).not.toContain(' id="user-content-fn-1"');
-    expect(html).not.toContain(' id="footnote-label"');
+    // one section, one entry
+    expect(html.match(/data-footnotes/g)).toHaveLength(1);
+    expect(html.match(/ id="footnote-label"/g)).toHaveLength(1);
+    expect(html.match(/<li /g)).toHaveLength(1);
   });
 
   // ******************************************
