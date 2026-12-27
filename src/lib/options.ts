@@ -73,7 +73,7 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
  * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
  *   and the links in it to these IDs reach the headings of the same use; its footnotes get their own IDs too.
- *   A document that is only imported, not placed as a tag, gets a name too, such as "avatar.import".
+ *   A document that is not a use, such as Card in <Card>...</Card>, gets a name too, such as "card.import".
  */
 function adjustRehypePlugins(
   rehypePlugins: PluggableList,

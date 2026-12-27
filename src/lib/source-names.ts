@@ -29,8 +29,8 @@ function baseOf(sourceId: string): string {
 /**
  * Creates the names that the IDs of a document start with, for one evaluation, with "compile-per-occurrence":
  * - a use of an imported document has the name of next-mdx-remote-client, such as "note" and "note-1",
- * - a document that is only imported, such as `Avatar` in `<Card components={{ Avatar }} />`, is compiled
- *   as a copy that is not a use; it gets "avatar.import", the next copy "avatar.import-1",
+ * - a document that is not a use, such as `Card` in `<Card>...</Card>`, is compiled as a copy for each
+ *   document that has it; it gets "card.import", the next copy "card.import-1",
  *   since the names of next-mdx-remote-client never have a ".",
  * - the article has no name.
  */

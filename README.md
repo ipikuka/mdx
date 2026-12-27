@@ -258,14 +258,27 @@ Each use still has its own "Footnotes" section, numbered from 1, after its conte
 
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 
-A document that is only imported, not placed as a tag, such as `Avatar` in `<Card components={{ Avatar }} />`, is compiled as one copy for each document that imports it. A copy gets the name `avatar.import`, the next copy `avatar.import-1`, so its IDs don't clash with the IDs of the article or of a use such as `<Avatar />` (`avatar-usage`):
+A tag with children, such as `<Card>…</Card>`, is not a use with its own name in `next-mdx-remote-client`. In each document that has such tags, they share one copy of `card.mdx`. A copy gets the name `card.import`, the copy of the next document `card.import-1`, so the IDs of `card.mdx` don't clash with the IDs of the article:
 
-| In `avatar.mdx` | `<Avatar />` | The copy of the article | The copy of another document that imports it |
-| --- | --- | --- | --- |
-| `## Usage` | `avatar-usage` | `avatar.import-usage` | `avatar.import-1-usage` |
-| a footnote `[^1]` | `avatar-user-content-fn-1` | `avatar.import-user-content-fn-1` | `avatar.import-1-user-content-fn-1` |
+```mdx
+import Card from "./card.mdx";
+import Avatar from "./avatar.mdx";
 
-The `.` never occurs in the names of the uses, so a copy never gets the name of a use. In a CSS selector, write it as `#avatar\.import-usage`. A copy that is rendered twice, such as `Avatar` given to two `<Card />`, has the same IDs twice; to give each its own IDs, place it as a tag, `<Avatar />`.
+<Card>
+  <Avatar />
+</Card>
+```
+
+| In this example | The ID |
+| --- | --- |
+| `## Card` in `card.mdx` | `card.import-card` |
+| a footnote `[^1]` in `card.mdx` | `card.import-user-content-fn-1` |
+| `## Avatar` in `avatar.mdx`, a child | `avatar-avatar`, since `<Avatar />` is a use |
+
+The `.` never occurs in the names of the uses, so a copy never gets the name of a use. In a CSS selector, write it as `#card\.import-card`.
+
+> [!NOTE]
+> **Two tags with children in the same document, such as two `<Card>…</Card>`, share one copy, so the headings and footnotes of `card.mdx` get the same IDs twice.** The IDs of their children are separate. To give each its own IDs, write the content of `card.mdx` without headings and footnotes, or write `<Card />` without children. The headings of a copy are not in the table of contents.
 
 These are not separated yet:
 
