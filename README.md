@@ -258,6 +258,15 @@ Each use still has its own "Footnotes" section, numbered from 1, after its conte
 
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 
+A document that is only imported, not placed as a tag, such as `Avatar` in `<Card components={{ Avatar }} />`, is compiled as one copy for each document that imports it. A copy gets the name `avatar.import`, the next copy `avatar.import-1`, so its IDs don't clash with the IDs of the article or of a use such as `<Avatar />` (`avatar-usage`):
+
+| In `avatar.mdx` | `<Avatar />` | The copy of the article | The copy of another document that imports it |
+| --- | --- | --- | --- |
+| `## Usage` | `avatar-usage` | `avatar.import-usage` | `avatar.import-1-usage` |
+| a footnote `[^1]` | `avatar-user-content-fn-1` | `avatar.import-user-content-fn-1` | `avatar.import-1-user-content-fn-1` |
+
+The `.` never occurs in the names of the uses, so a copy never gets the name of a use. In a CSS selector, write it as `#avatar\.import-usage`. A copy that is rendered twice, such as `Avatar` given to two `<Card />`, has the same IDs twice; to give each its own IDs, place it as a tag, `<Avatar />`.
+
 These are not separated yet:
 
 - **The links and IDs written as JSX**, such as `<a href="#usage">` or `<div id="usage">`, and the IDs of the elements that are not headings.

@@ -3,6 +3,7 @@ import {
   getSourceContext,
   getSourceDeclarations,
   getSourceInstanceId,
+  getSourceId,
   operateOnlyInComposedAst,
 } from "next-mdx-remote-client/serialize";
 import type {
@@ -29,6 +30,7 @@ const helpers = {
   getSourceContext,
   getSourceDeclarations,
   getSourceInstanceId,
+  getSourceId,
   operateOnlyInComposedAst,
 } as Helpers;
 

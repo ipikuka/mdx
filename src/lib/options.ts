@@ -1,5 +1,7 @@
 import type { SerializeOptions } from "next-mdx-remote-client/serialize";
 import type { EvaluateOptions } from "next-mdx-remote-client/rsc";
+import type { Root } from "hast";
+import type { VFile } from "vfile";
 import {
   plugins,
   rehypeFlexibleSlug,
@@ -15,6 +17,7 @@ import {
 
 import { createRehypeSeparateFootnotes } from "./rehype-separate-footnotes.js";
 import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
+import { createSourceNames } from "./source-names.js";
 
 type MdxOptions =
   NonNullable<SerializeOptions["mdxOptions"]> | NonNullable<EvaluateOptions["mdxOptions"]>;
@@ -30,6 +33,7 @@ export type Helpers = {
   getSourceContext: GetContext;
   getSourceDeclarations: GetDeclarations;
   getSourceInstanceId: (node: Parameters<GetContext>[0]) => string | undefined;
+  getSourceId: (node: Parameters<GetContext>[0]) => string | undefined;
   operateOnlyInComposedAst: (plugin: Attacher) => Attacher;
 };
 
@@ -69,6 +73,7 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
  * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
  *   and the links in it to these IDs reach the headings of the same use; its footnotes get their own IDs too.
+ *   A document that is only imported, not placed as a tag, gets a name too, such as "avatar.import".
  */
 function adjustRehypePlugins(
   rehypePlugins: PluggableList,
@@ -78,6 +83,11 @@ function adjustRehypePlugins(
 ): PluggableList {
   const perOccurrence =
     sources !== undefined && sourcesCompilation === "compile-per-occurrence";
+
+  // the names of the documents of this evaluation; none with "compile-once" or without "sources"
+  const nameOf = perOccurrence
+    ? createSourceNames(helpers.getSourceInstanceId, helpers.getSourceId)
+    : () => undefined;
 
   const withValues = (plugin: Attacher, options?: ExpressionValuesOptions): Attacher =>
     format === "mdx"
@@ -90,23 +100,32 @@ function adjustRehypePlugins(
     if (plugin === rehypeFlexibleSlug) {
       const options = settings[0] as FlexibleSlugOptions | undefined;
 
-      const slugOptions: FlexibleSlugOptions | undefined = perOccurrence
-        ? {
-            ...options,
-            prefix: (node) => {
-              const instanceId = helpers.getSourceInstanceId(node);
-              return instanceId ? `${instanceId}-` : ""; // no prefix for the article itself
-            },
-            prefixExistingIds: true, // such as {#custom}, except in the footnotes
-          }
-        : options;
+      // the prefix is the name of the document, so the options of the slug are made for each document
+      const slug = function (this: unknown) {
+        return (tree: Root, file: VFile) => {
+          const name = nameOf(file);
+          const slugOptions: FlexibleSlugOptions | undefined = perOccurrence
+            ? {
+                ...options,
+                prefix: name ? `${name}-` : "", // no prefix for the article itself
+                prefixExistingIds: true, // such as {#custom}, except in the footnotes
+              }
+            : options;
+
+          const transformer = rehypeFlexibleSlug.call(this as never, slugOptions) as (
+            tree: Root,
+            file: VFile,
+          ) => undefined;
+          return transformer(tree, file);
+        };
+      };
 
       return [
-        [withValues(rehypeFlexibleSlug as Attacher), slugOptions],
+        withValues(slug as Attacher),
         // the footnote IDs of a use get its name, before the links of rehype-autolink-headings; does nothing without a name
-        createRehypeSeparateFootnotes(helpers.getSourceInstanceId),
+        createRehypeSeparateFootnotes(nameOf),
         // after the IDs are final, before the links of rehype-autolink-headings; does nothing without a name
-        createRehypeSeparateLinks(helpers.getSourceInstanceId),
+        createRehypeSeparateLinks(nameOf),
       ];
     }
 

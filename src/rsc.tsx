@@ -4,6 +4,7 @@ import {
   getSourceContext,
   getSourceDeclarations,
   getSourceInstanceId,
+  getSourceId,
   operateOnlyInComposedAst,
 } from "next-mdx-remote-client/rsc";
 import type { EvaluateProps, EvaluateResult, MDXRemoteProps } from "next-mdx-remote-client/rsc";
@@ -33,6 +34,7 @@ const helpers = {
   getSourceContext,
   getSourceDeclarations,
   getSourceInstanceId,
+  getSourceId,
   operateOnlyInComposedAst,
 } as Helpers;
 
