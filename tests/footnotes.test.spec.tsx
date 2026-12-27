@@ -56,12 +56,19 @@ describe.each(Object.keys(routers))("footnotes in the %s router", (router) => {
   describe.each(Object.entries(notes))("an imported document used twice, %s", (_, note) => {
     // ******************************************
     test("with compile-per-occurrence, each use has its own footnote IDs", async () => {
-      const { html, error } = await run(article, {
+      const { html, toc, error } = await run(article, {
         mdxOptions: { baseUrl },
         sources: { "https://example.com/note.mdx": note },
       });
 
       expect(error).toBeUndefined();
+
+      // the toc has the "Footnotes" heading of each use and of the article, with their IDs
+      expect(toc?.map((item) => [item.value, item.href])).toEqual([
+        ["Footnotes", "#note-footnote-label"],
+        ["Footnotes", "#note-1-footnote-label"],
+        ["Footnotes", "#footnote-label"],
+      ]);
 
       // every ID is unique on the page
       expect(new Set(ids(html)).size).toBe(ids(html).length);
