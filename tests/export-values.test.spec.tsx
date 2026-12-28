@@ -48,6 +48,20 @@ describe.each(Object.keys(routers))("export const in a heading, in the %s router
     expectTocMatchesIds(html, toc);
   });
 
+  // ******************************************
+  test("10. the name in the scope and in the article: an error that names it", async () => {
+    const source = 'export const name = "local";\n\n## Hi {name}';
+    const message = /Identifier 'name' has already been declared\n"name" is also in "scope"/;
+
+    // "serialize" compiles, the page throws while it renders
+    if (router === "pages") {
+      await expect(run(source, { scope: { name: "scoped" } })).rejects.toThrow(message);
+    } else {
+      const { error } = await run(source, { scope: { name: "scoped" } });
+      expect(error?.message).toMatch(message);
+    }
+  });
+
   describe.each(modes)("with %s", (mode) => {
     const p = (name: string) => prefix(mode, name);
 
@@ -170,10 +184,6 @@ describe.each(Object.keys(routers))("export const in a heading, in the %s router
       expect(values(toc)).toEqual(["Hi x"]);
       expectTocMatchesIds(html, toc);
     });
-
-    // the same name in the scope and in the document is an error of JavaScript in "evaluate",
-    // so the cases 5 and 9 are only for "serialize"
-    if (router !== "pages") return;
 
     // ******************************************
     test("5. the name in the scope and in an imported document: the value of the document", async () => {
