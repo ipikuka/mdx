@@ -194,6 +194,7 @@ In the pages router, `error.cause` is a plain object, not an `Error`, because `s
 - With **`sources`**, the table of contents has the headings of the imported documents too.
 - With **`sources`**, the default of **`sourcesCompilation`** is **`"compile-per-occurrence"`** in `@ipikuka/mdx` (in `next-mdx-remote-client`, it is `"compile-once"`). Each use of an imported document is compiled on its own and gets its own heading IDs. If an article uses `<Note />` twice, the heading `## Usage` of `note.mdx` gets the IDs `note-usage` and `note-1-usage`, and the table of contents links to both. See [IDs and links in an imported document](#ids-and-links-in-an-imported-document). See the [source instance composition guide](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/docs/source-instance-composition.md).
 - If you give **`sourcesCompilation: "compile-once"`**, each imported document is compiled once and all its uses are the same, also their heading IDs. It is faster, and the page of the `pages` router is smaller.
+- If an import is not found in **`sources`** or **`modules`**, for example because of a wrong path or `baseUrl`, Node.js tries to load it itself. Give **`debug: { nativeImports: true }`** to print each such import to the console of the server while you develop. See [`debug`](https://github.com/ipikuka/next-mdx-remote-client/blob/experimental/README.md#debug) in **`next-mdx-remote-client`**.
 
 ```js
 import { MDXRemote } from "@ipikuka/mdx/rsc";

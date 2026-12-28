@@ -321,6 +321,8 @@ export function createFootnotes(settings: Settings) {
   const targets = new Map<string, string>();
   /** what a definition looks like */
   const looks = new Map<string, string>();
+  /** the imported documents of a document, whose definitions recma brings up */
+  const importsOf = new WeakMap<VFile, string[]>();
 
   const roleOf = (file: VFile) =>
     getSourceInstanceId(file) !== undefined
@@ -359,6 +361,10 @@ export function createFootnotes(settings: Settings) {
       }
 
       const { names: locals, imports } = declarationsOf(tree);
+      importsOf.set(
+        file,
+        [...new Set(imports.values())].filter((specifier) => isSource(specifier, file)),
+      );
 
       // the definitions become functions of this document
       const definitions: [string, Expression][] = [];
@@ -540,7 +546,16 @@ export function createFootnotes(settings: Settings) {
       }
 
       const index = tree.body.findIndex((statement) => statement.type === "ReturnStatement");
-      if (locals.length === 0 || index === -1) return;
+
+      if (locals.length === 0 || index === -1) {
+        const specifiers = importsOf.get(file) ?? [];
+        if (specifiers.length > 0) {
+          file.fail(
+            `The footnotes of ${specifiers.map((s) => JSON.stringify(s)).join(", ")} can't reach the article: the compiled code has no \`const {…} = await import(…)\` for it, or no \`return\`. next-mdx-remote-client may have changed how it compiles imports.`,
+          );
+        }
+        return;
+      }
 
       tree.body.splice(
         index,
