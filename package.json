@@ -70,14 +70,14 @@
     "access": "public"
   },
   "dependencies": {
-    "@ipikuka/plugins": "^3.4.1",
+    "@ipikuka/plugins": "^3.5.0",
     "acorn-jsx": "^5.3.2",
     "esast-util-from-js": "^2.0.1",
     "estree-util-visit": "^2.0.0",
     "hast-util-to-estree": "^3.1.4",
     "hast-util-to-jsx-runtime": "^2.3.7",
     "mdast-util-to-hast": "^13.2.2",
-    "next-mdx-remote-client": "^3.1.0-beta.21",
+    "next-mdx-remote-client": "^3.1.0-beta.22",
     "unified-mdx-expression-values": "^1.2.0",
     "unist-util-visit": "^5.2.0"
   },
