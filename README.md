@@ -227,6 +227,17 @@ export default async function Page() {
 > [!NOTE]
 > **Only a simple tag that stands alone is a use with its own IDs**, such as `<Note />` or `<Note color="red" />` on its own line, in a list item or in a container. A tag in a line of text (`Some text <Note /> more text`), a tag with children (`<Note>content</Note>`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but its uses share one compiled document, as with `"compile-once"`.
 
+### What an imported document is for
+
+An imported document is a small part that many articles can share, such as a note at the top, an author box or a "Read more" block at the end. It is not a second article. `@ipikuka/mdx` makes these work in it:
+
+- **Markdown**, with **components** such as `<Badge>` and the values of its **frontmatter**, **`export const`** and the **scope**.
+- **Headings**, which are in the table of contents and get the name of the use in their IDs.
+- **Links** to its own headings, which go to the headings of the same use.
+- **Footnotes**, which are in the one "Footnotes" section of the article, also when their definitions are MDX.
+
+Use it as a simple tag that stands alone, such as `<Note />` or `<Note color="red" />`. Other ways, such as a tag with children (`<Card>…</Card>`), a tag in a line of text or in an expression, or a document passed as a value (`<Card components={{ Avatar }} />`), still render, but their IDs, links and footnotes are not always right, see below.
+
 ### IDs and links in an imported document
 
 With `"compile-per-occurrence"`, the name of the use is put in front of the IDs of the headings in an imported document, and the links in it go to the headings of the same use. If an article uses `<Note />` twice, and `note.mdx` is:
