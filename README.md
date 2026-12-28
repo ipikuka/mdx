@@ -226,7 +226,7 @@ export default async function Page() {
 > **The heading IDs of an imported document can change when you edit the article.** The names of the uses are given in order: `note`, `note-1`, `note-2`. If you add a `<Note />` at the top, it becomes `note`, and the old `note` becomes `note-1`. The table of contents stays correct, but a link that someone saved may now go to another heading. The IDs that you write in an imported document, such as `{#custom}`, get the name too, so they change the same way. If links from outside must keep working, use `sourcesCompilation: "compile-once"`.
 
 > [!NOTE]
-> **Only a simple tag that stands alone is a use with its own IDs**, such as `<Note />` or `<Note color="red" />` on its own line, in a list item or in a container. A tag in a line of text (`Some text <Note /> more text`), a tag with children (`<Note>content</Note>`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but its uses share one compiled document, as with `"compile-once"`.
+> **Only a simple tag that stands alone is a use with its own IDs**, such as `<Note />`, `<Note color="red" />` or `<Note>content</Note>` on its own line, in a list item or in a container. A tag in a line of text (`Some text <Note /> more text`) or a tag in an expression (`{items.map((item) => <Note key={item} />)}`) still renders, but it shares the compiled document of a use, as with `"compile-once"`.
 
 ### What an imported document is for
 
@@ -237,7 +237,7 @@ An imported document is a small part that many articles can share, such as a not
 - **Links** to its own headings, which go to the headings of the same use.
 - **Footnotes**, which are in the one "Footnotes" section of the article, also when their definitions are MDX.
 
-Use it as a simple tag that stands alone, such as `<Note />` or `<Note color="red" />`. Other ways, such as a tag with children (`<Card>…</Card>`), a tag in a line of text or in an expression, or a document passed as a value (`<Card components={{ Avatar }} />`), still render, but their IDs, links and footnotes are not always right, see below.
+Use it as a simple tag that stands alone, such as `<Note />`, `<Note color="red" />`, or `<Card>…</Card>` with children, which `card.mdx` shows where it has `{props.children}`. Other ways, such as a tag in a line of text or in an expression, or a document passed as a value (`<Card components={{ Avatar }} />`), still render, but their IDs, links and footnotes are not always right.
 
 ### IDs and links in an imported document
 
@@ -299,13 +299,12 @@ Footnotes
 - **A definition can't use `props`**, such as `{props.name}`, since the section is not in the use. It is an error.
 - The options `footnoteLabel`, `footnoteLabelTagName`, `footnoteLabelProperties`, `footnoteBackLabel` and `footnoteBackContent` of `remarkRehypeOptions` are kept.
 - The numbers are in the scope of the result as `__footnotes`, next to `toc`. The names `__footnotes` and `__footnoteDefs` can't be in your scope.
-- A tag with children, such as `<Card>…</Card>`, keeps its own section, see below.
 
 With `"compile-once"`, without `sources` or with the format `md`, each document keeps its own section, as `remark-gfm` makes it.
 
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 
-A tag with children, such as `<Card>…</Card>`, is not a use with its own name in `next-mdx-remote-client`. In each document that has such tags, they share one copy of `card.mdx`. A copy gets the name `card.import`, the copy of the next document `card.import-1`, so the IDs of `card.mdx` don't clash with the IDs of the article:
+A tag with children is a use too. Its children belong to the document that has the tag, not to `card.mdx`:
 
 ```mdx
 import Card from "./card.mdx";
@@ -314,18 +313,17 @@ import Avatar from "./avatar.mdx";
 <Card>
   <Avatar />
 </Card>
+
+<Card />
 ```
 
 | In this example | The ID |
 | --- | --- |
-| `## Card` in `card.mdx` | `card.import-card` |
-| a footnote `[^1]` in `card.mdx` | `card.import-user-content-fn-1` |
-| `## Avatar` in `avatar.mdx`, a child | `avatar-avatar`, since `<Avatar />` is a use |
+| `## Card` in `card.mdx`, in `<Card>…</Card>` | `card-card` |
+| `## Avatar` in `avatar.mdx`, the child | `avatar-avatar` |
+| `## Card` in `card.mdx`, in `<Card />` | `card-1-card` |
 
-The `.` never occurs in the names of the uses, so a copy never gets the name of a use. In a CSS selector, write it as `#card\.import-card`.
-
-> [!NOTE]
-> **Two tags with children in the same document, such as two `<Card>…</Card>`, share one copy, so the headings and footnotes of `card.mdx` get the same IDs twice.** The IDs of their children are separate. To give each its own IDs, write the content of `card.mdx` without headings and footnotes, or write `<Card />` without children. The headings of a copy are not in the table of contents, and its footnotes are in a section of its own, not in the "Footnotes" section of the article.
+The table of contents has them in this order, since the children take the place of `{props.children}`. Write `{props.children}` alone in the braces: with `{props.open && props.children}`, the children can appear on the page, but their headings are not in the table of contents.
 
 These are not separated yet:
 

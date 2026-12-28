@@ -312,7 +312,7 @@ function backlinksOf(
  *   definitions that look the same one entry, and writes `__footnotes` into `file.data`.
  * - recmaFootnotes (each document): adds the `__footnoteDefs` of the imported documents to its own.
  *
- * A document that is not a use, such as `Card` in `<Card>...</Card>`, keeps its own section.
+ * A document that is not a use, such as a tag in a line of text, keeps its own section.
  */
 export function createFootnotes(settings: Settings) {
   const { getSourceInstanceId, getSourceId, getSourceContext, remarkRehypeOptions } = settings;

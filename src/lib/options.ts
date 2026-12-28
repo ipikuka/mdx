@@ -17,7 +17,6 @@ import {
 
 import { createRehypeSeparateFootnotes } from "./rehype-separate-footnotes.js";
 import { createRehypeSeparateLinks } from "./rehype-separate-links.js";
-import { createSourceNames } from "./source-names.js";
 import { createFootnotes, DATA } from "./footnotes.js";
 
 type VfileDataIntoScope = NonNullable<SerializeOptions["vfileDataIntoScope"]>;
@@ -97,7 +96,6 @@ function split(entry: Pluggable): { plugin: unknown; settings: unknown[] } {
  * - the toc runs after the other plugins; with "sources", in the composed tree, so it has the headings of the imported documents too,
  * - with "compile-per-occurrence", each use of an imported document gets its own heading IDs, also for the IDs written in it,
  *   and the links in it to these IDs reach the headings of the same use; its footnotes get their own IDs too.
- *   A document that is not a use, such as Card in <Card>...</Card>, gets a name too, such as "card.import".
  * - with "compile-per-occurrence" in MDX, the footnotes of all documents are in one section at the end of the article.
  */
 function adjustRehypePlugins(
@@ -111,9 +109,7 @@ function adjustRehypePlugins(
     sources !== undefined && sourcesCompilation === "compile-per-occurrence";
 
   // the names of the documents of this evaluation; none with "compile-once" or without "sources"
-  const nameOf = perOccurrence
-    ? createSourceNames(helpers.getSourceInstanceId, helpers.getSourceId)
-    : () => undefined;
+  const nameOf = perOccurrence ? helpers.getSourceInstanceId : () => undefined;
 
   const withValues = (plugin: Attacher, options?: ExpressionValuesOptions): Attacher =>
     format === "mdx"
