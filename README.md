@@ -24,21 +24,23 @@ This package is **an opinionated wrapper** of **[next-mdx-remote-client][next-md
 The **plugins** and the **handlers** used in **`@ipikuka/mdx`** come from [**`@ipikuka/plugins`**](https://github.com/ipikuka/plugins/), which provides **`remarkPlugins`**, **`rehypePlugins`**, **`recmaPlugins`** and **`remarkRehypeOptions.handlers`**.
 
 Thanks to **`@ipikuka/plugins`**, markdown/MDX content will support:
-+ **bold texts**, **italic texts**,
-+ **lists**, **blockquotes**, **headings**,
-+ **table of contents (TOC)**,
-+ **containers**, **admonitions**, **callouts**,
-+ **marked texts**, **inserted texts**,
-+ **centered paragraphs**, **aligned paragraphs**,
-+ **guillements**, 
-+ **gfm syntax** (tables, strikethrough, task lists, autolinks, footnotes etc.),
-+ **highlighted and numbered code fences**,
-+ **code titles**,
-+ **autolink for headers**,
++ **bold texts**, **italic texts**, **strikethrough texts**, **links**, **autolinks**,
++ **marked texts** in colors, **inserted texts**, **subscripts**, **superscripts**,
++ **smart quotes and dashes**, **guillemets**, **symbols** such as ©, ™, ≤, × and ±,
++ **emojis** such as `:rocket:`, **emoticons** such as `:)`,
 + **abbreviations**,
-+ **inline footnotes**,
-+ **enhanced markdown image syntax**,
-+ **definition lists** etc. and many more.
++ **centered paragraphs**, **aligned paragraphs**, **paragraphs with a class**,
++ **headings**, **custom heading IDs**, **autolink for headings**,
++ **table of contents (TOC)**,
++ **lists**, **task lists**, **blockquotes**, **horizontal rules**, **tables**, **definition lists**,
++ **footnotes**, **inline footnotes**,
++ **containers**, **admonitions**, **callouts**, **details**,
++ **highlighted and numbered code fences**, **diff code fences**, **code titles**,
++ **enhanced markdown image syntax**, **figures with captions**, **videos and audio**, **image sizes and attributes**,
++ **values in links, images and inline code**, in MDX,
++ **removed dangerous expressions** such as `{process.env.KEY}`, in MDX.
+
+To see what you can write in markdown and MDX, and what you get on the page for each syntax, see [**What you can write**](https://github.com/ipikuka/plugins/#what-you-can-write) in **`@ipikuka/plugins`**.
 
 ## Installation
 
