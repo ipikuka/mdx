@@ -236,7 +236,7 @@ function usesProps(estrees: readonly Program[]): boolean {
       const parent = ancestors.at(-1);
       if (
         node.type === "Identifier" &&
-        (node.name === "props" || node.name === "_props") &&
+        node.name === "props" &&
         !(parent?.type === "MemberExpression" && key === "property") &&
         !(parent?.type === "Property" && key === "key")
       )
@@ -347,7 +347,7 @@ export function createFootnotes(settings: Settings) {
       const role = roleOf(file);
       if (role === "copy") return;
 
-      const data = role === "article" ? DATA : `_props.${DATA}`;
+      const data = role === "article" ? DATA : `props.${DATA}`;
       const values = getSourceContext(file);
 
       if (

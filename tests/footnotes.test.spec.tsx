@@ -362,7 +362,7 @@ describe.each(Object.keys(routers))("footnotes in the %s router", (router) => {
   test("a definition can't use the props of its document", async () => {
     const { error } = await run(article, {
       mdxOptions: { baseUrl },
-      sources: { "https://example.com/note.mdx": "Text[^1].\n\n[^1]: {_props.name}." },
+      sources: { "https://example.com/note.mdx": "Text[^1].\n\n[^1]: {props.name}." },
     });
 
     expect(error?.message).toMatch(/note\.mdx/);

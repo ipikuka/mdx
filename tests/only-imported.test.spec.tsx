@@ -35,7 +35,7 @@ const sources = {
 
     Card text[^c], [to card](#card).
 
-    {_props.children}
+    {props.children}
 
     [^c]: Card definition.
   `,

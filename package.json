@@ -70,7 +70,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@ipikuka/plugins": "^3.4.0",
+    "@ipikuka/plugins": "^3.4.1",
     "acorn-jsx": "^5.3.2",
     "esast-util-from-js": "^2.0.1",
     "estree-util-visit": "^2.0.0",
