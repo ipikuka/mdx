@@ -300,7 +300,7 @@ Footnotes
 - The options `footnoteLabel`, `footnoteLabelTagName`, `footnoteLabelProperties`, `footnoteBackLabel` and `footnoteBackContent` of `remarkRehypeOptions` are kept.
 - The numbers are in the scope of the result as `__footnotes`, next to `toc`. The names `__footnotes` and `__footnoteDefs` can't be in your scope.
 
-With `"compile-once"`, without `sources` or with the format `md`, each document keeps its own section, as `remark-gfm` makes it.
+With `"compile-once"`, without `sources` or with the format `md`, each document keeps its own section, as `remark-gfm` makes it, and the scope has no `__footnotes`.
 
 A heading of the article itself doesn't get a name. With `"compile-once"`, nothing changes.
 

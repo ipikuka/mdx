@@ -61,13 +61,16 @@ const isPerOccurrence = ({ sources, sourcesCompilation }: Composition) =>
   sources !== undefined && sourcesCompilation === "compile-per-occurrence";
 
 /**
- * With "compile-per-occurrence", the numbers of the footnotes go into the scope of the article too,
+ * With "compile-per-occurrence" in MDX, the numbers of the footnotes go into the scope of the article too,
  * next to the fields that the user gives.
  */
 export function withFootnotesInScope<
-  T extends Composition & { vfileDataIntoScope?: VfileDataIntoScope },
+  T extends Composition & { vfileDataIntoScope?: VfileDataIntoScope; mdxOptions?: MdxOptions },
 >(options: T): T {
-  if (!isPerOccurrence(options)) return options;
+  // the footnotes plugins are only in MDX, see createMdxOptions
+  if (!isPerOccurrence(options) || getFormat(options.mdxOptions?.format) !== "mdx") {
+    return options;
+  }
 
   const { vfileDataIntoScope: fields } = options;
   if (fields === true) return options;
